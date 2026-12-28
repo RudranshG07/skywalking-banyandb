@@ -39,6 +39,7 @@ Release Notes.
 - Release the circuit breaker's half-open probe when a batch write ends without a recorded success or failure, such as when its writer cancels the stream or the stream cannot be opened. The batch publisher kept the probe, so a healthy node whose breaker had cooled down after a brief overload rejected every later write from that liaison as `circuit breaker open` until restart.
 - Fix a property vanishing on a standalone server when it is updated with an empty `INT_ARRAY` tag: encoding the tag panicked, but `PropertyService.Apply` reported success and deleted the previous revision. An empty array is now stored, and `Apply` and `Delete` return the error of a failed local write. Fixes [apache/skywalking#14458](https://github.com/apache/skywalking/issues/14458).
 - Make closing a sequential file writer or reader twice a no-op. A second `Close` put the same pooled buffer back again, so two later writers could share one buffer and write each other's bytes, a likely cause of the empty part files in the part-quarantine incident. Part of [apache/skywalking#14382](https://github.com/apache/skywalking/issues/14382).
+- Stop a batch write whose caller has canceled from being acknowledged as a success. `Close` half-closed the canceled stream, and when that reached the destination before gRPC reset the stream, the destination took the batch as complete and `Close` returned no error. `Close` no longer half-closes a stream that is already over.
 
 ### Features
 
